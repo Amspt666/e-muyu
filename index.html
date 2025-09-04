@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电子木鱼 · 太空人敲喜之郎果冻</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a33;
+      --accent: #7aa2ff;
+      --text: #e8ecff;
+      --jelly-red: #ff2a2a;
+      --jelly-yellow: #ffd166;
+      --jelly-dark: #b30000;
+      --halo: #1c254d;
+      --success: #7af59a;
+      --warn: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 700px at 70% -10%, #172042 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+    .stars {
+      position: fixed; inset: 0; pointer-events: none; overflow: hidden;
+      background-image: radial-gradient(2px 2px at 20% 30%, #fff8, transparent 35%),
+                        radial-gradient(1.5px 1.5px at 70% 60%, #fff6, transparent 35%),
+                        radial-gradient(1.2px 1.2px at 40% 80%, #fff5, transparent 35%),
+                        radial-gradient(1.6px 1.6px at 85% 20%, #fff7, transparent 35%);
+      filter: drop-shadow(0 0 6px #ffffff44);
+      z-index: 0;
+    }
+    .wrap {
+      position: relative; z-index: 1;
+      display: grid; place-items: center; padding: 24px;
+    }
+    .stage {
+      width: min(960px, 100%);
+      aspect-ratio: 16/9;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #0f1530 0%, #0b1020 60%);
+      box-shadow: 0 20px 60px #0008, inset 0 0 0 1px #ffffff10;
+      position: relative; overflow: hidden;
+    }
+    .cta {
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+      padding: 16px 24px 28px; z-index: 2;
+    }
+    button.tap {
+      appearance: none; cursor: pointer; border: 0; color: var(--bg);
+      background: linear-gradient(180deg, #f6f9ff, #dfe8ff);
+      font-weight: 800; letter-spacing: 0.02em; font-size: 1.1rem;
+      padding: 14px 22px; border-radius: 999px; box-shadow: 0 8px 24px #5f76ff40,
+        0 0 0 1px #ffffffcc inset;
+      transition: transform 0.06s ease, filter 0.2s ease;
+    }
+    button.tap:active { transform: translateY(2px) scale(0.98); }
+    .hint { opacity: 0.75; font-size: 0.9rem; }
+
+    /* SVG scene container */
+    .scene { position: absolute; inset: 0; display: grid; place-items: center; }
+    svg { width: 100%; height: 100%; }
+
+    /* Arm & jelly animations */
+    .arm.hit { animation: swing 160ms cubic-bezier(.2,.9,.2,1); transform-origin: 570px 340px; }
+    @keyframes swing { 0%{ transform: rotate(0deg);} 50%{ transform: rotate(-18deg);} 100%{ transform: rotate(0deg);} }
+
+    .jelly.hit { animation: squish 260ms cubic-bezier(.2,.9,.2,1); transform-origin: 650px 520px; }
+    @keyframes squish { 0%{ transform: scale(1,1);} 30%{ transform: scale(1.08,.92);} 60%{ transform: scale(.96,1.06);} 100%{ transform: scale(1,1);} }
+
+    /* Floating phrases */
+    .burst {
+      position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+      pointer-events: none; font-weight: 800; text-shadow: 0 2px 10px #0006;
+      will-change: transform, opacity;
+      user-select: none;
+    }
+    .chip { position: absolute; font-size: clamp(16px, 2.5vw, 24px); padding: 8px 12px;
+      border-radius: 999px; background: #ffffffe6; color: #111; box-shadow: 0 8px 24px #0006; opacity: 0; }
+    .chip.show { animation: floatUp 900ms ease-out forwards; }
+    @keyframes floatUp {
+      0%{ transform: translateY(0) scale(.9); opacity: 0; }
+      12%{ opacity: 1; }
+      100%{ transform: translateY(-80px) scale(1.06); opacity: 0; }
+    }
+
+    /* Ground halo under jelly */
+    .halo { position: absolute; width: 260px; height: 40px; left: 62%; top: 72%; translate: -50% -50%;
+      background: radial-gradient(50% 50% at 50% 50%, #ff6b6b80 0%, transparent 80%);
+      filter: blur(8px); opacity: 0.6;
+    }
+    
+    /* 喜之郎品牌标签 */
+    .brand {
+      position: absolute;
+      left: 62%;
+      top: 45%;
+      translate: -50% -50%;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(45deg, #ff2a2a, #ffd166);
+      padding: 6px 16px;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(255, 42, 42, 0.5);
+      z-index: 10;
+      font-family: 'Microsoft YaHei', sans-serif;
+    }
+    
+    .footer { text-align: center; opacity: .7; padding-bottom: 14px; font-size: 13px; }
+    .footer a { color: #bcd1ff; text-decoration: none; }
+    
+    /* 添加光点效果 */
+    .sparkle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      filter: drop-shadow(0 0 4px #fff);
+    }
+    
+    @keyframes sparkle {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+    }
+    
+    /* 添加敲击波纹效果 */
+    .ripple {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(0);
+      pointer-events: none;
+    }
+    
+    @keyframes ripple {
+      0% { transform: scale(0); opacity: 1; }
+      100% { transform: scale(3); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <div class="scene" id="scene">
+        <svg viewBox="0 0 960 540" aria-label="太空人敲喜之郎果冻">
+          <defs>
+            <radialGradient id="g1" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff6b6b55" />
+              <stop offset="100%" stop-color="#ff6b6b00" />
+            </radialGradient>
+            <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0008" />
+            </filter>
+            <linearGradient id="jellyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="var(--jelly-red)" />
+              <stop offset="100%" stop-color="var(--jelly-dark)" />
+            </linearGradient>
+            <linearGradient id="jellyHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ff6b6b" />
+              <stop offset="100%" stop-color="var(--jelly-red)" />
+            </linearGradient>
+          </defs>
+          <circle cx="220" cy="120" r="160" fill="url(#g1)" />
+          <circle cx="820" cy="120" r="120" fill="url(#g1)" />
+
+          <!-- 喜之郎果冻 -->
+          <g class="jelly" id="jelly">
+            <ellipse cx="650" cy="520" rx="110" ry="22" fill="#0006" />
+            <g filter="url(#shadow)">
+              <ellipse cx="650" cy="430" rx="90" ry="60" fill="var(--jelly-dark)" />
+              <ellipse cx="650" cy="430" rx="80" ry="52" fill="url(#jellyGradient)" opacity=".9" />
+              <ellipse cx="650" cy="400" rx="50" ry="25" fill="url(#jellyHighlight)" opacity=".5" />
+              <!-- 果冻上的黄色区域 -->
+              <ellipse cx="630" cy="450" rx="25" ry="15" fill="var(--jelly-yellow)" opacity=".8" />
+              <ellipse cx="680" cy="420" rx="20" ry="10" fill="var(--jelly-yellow)" opacity=".8" />
+              <!-- 喜之郎标签 -->
+              <text x="650" y="430" text-anchor="middle" fill="white" font-family="Microsoft YaHei" font-weight="bold" font-size="20">喜之郎</text>
+            </g>
+          </g>
+
+          <!-- Astronaut body -->
+          <g id="astro">
+            <ellipse cx="420" cy="520" rx="110" ry="20" fill="#0006" />
+            <rect x="290" y="290" rx="16" ry="16" width="60" height="110" fill="#31406d" />
+            <rect x="340" y="280" rx="24" ry="24" width="140" height="150" fill="#cfd8ff" />
+            <rect x="360" y="305" rx="10" ry="10" width="100" height="70" fill="#e9eeff" />
+            <rect x="350" y="420" width="40" height="80" rx="16" fill="#cfd8ff" />
+            <rect x="430" y="420" width="40" height="80" rx="16" fill="#cfd8ff" />
+            <rect x="340" y="490" width="60" height="25" rx="10" fill="#a6b6ff" />
+            <rect x="420" y="490" width="60" height="25" rx="10" fill="#a6b6ff" />
+            <circle cx="410" cy="250" r="56" fill="#cfd8ff" />
+            <ellipse cx="410" cy="250" rx="46" ry="38" fill="#1b254a" />
+            <rect x="376" y="216" width="68" height="10" rx="5" fill="#8aa0ff" opacity=".6" />
+            <rect x="330" y="320" width="28" height="70" rx="14" fill="#cfd8ff" />
+            <g class="arm" id="arm" transform="rotate(0 570 340)">
+              <rect x="460" y="320" width="28" height="70" rx="14" fill="#cfd8ff" />
+              <rect x="488" y="330" width="90" height="26" rx="13" fill="#cfd8ff" />
+              <ellipse cx="593" cy="343" rx="24" ry="14" fill="#e9eeff" />
+              <rect x="560" y="338" width="40" height="10" rx="5" fill="#e9eeff" />
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="halo"></div>
+      <div class="burst" id="burst"></div>
+    </div>
+    <div class="cta">
+      <button class="tap" id="tapBtn" aria-label="敲击">🔔 敲击</button>
+      <div class="hint">可点按钮、按空格，或直接点击果冻～</div>
+    </div>
+  </div>
+  <div class="footer">太空人不生气🌟</div>
+
+  <script>
+    const phrases = [
+      "皱纹-1",
+      "功德+1",
+      "好运+1",
+      "快乐+1",
+      "烦恼-1",
+      "原谅喜之郎",
+      "喜之郎快乐+1",
+      "体重-1"
+    ];
+
+    const stage = document.getElementById('stage');
+    const tapBtn = document.getElementById('tapBtn');
+    const burst = document.getElementById('burst');
+    const jelly = document.getElementById('jelly');
+    const arm = document.getElementById('arm');
+
+    // 创建Base64编码的木鱼音效
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playWoodenFishSound() {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(180, audioContext.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(80, audioContext.currentTime + 0.3);
+      
+      gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 0.5);
+    }
+
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+
+    function spawnPhrase() {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = phrases[Math.floor(Math.random() * phrases.length)];
+
+      const stageRect = stage.getBoundingClientRect();
+      const x = rand(stageRect.width * 0.55, stageRect.width * 0.78);
+      const y = rand(stageRect.height * 0.40, stageRect.height * 0.62);
+      chip.style.left = x + 'px';
+      chip.style.top = y + 'px';
+
+      if (chip.textContent.includes('+1')) chip.style.color = '#0c7a43';
+      if (chip.textContent.includes('-1')) chip.style.color = '#8a1133';
+      if (chip.textContent.includes('喜之郎')) {
+        chip.style.color = '#222';
+        chip.style.background = 'linear-gradient(45deg, #ffd166, #ff9e9e)';
+      }
+
+      stage.appendChild(chip);
+      requestAnimationFrame(() => chip.classList.add('show'));
+      setTimeout(() => chip.remove(), 1000);
+    }
+    
+    function createSparkles() {
+      for (let i = 0; i < 8; i++) {
+        const sparkle = document.createElement('div');
+        sparkle.className = 'sparkle';
+        
+        const stageRect = stage.getBoundingClientRect();
+        const x = stageRect.width * 0.62 + rand(-40, 40);
+        const y = stageRect.height * 0.60 + rand(-40, 40);
+        
+        sparkle.style.left = x + 'px';
+        sparkle.style.top = y + 'px';
+        sparkle.style.setProperty('--tx', rand(-30, 30) + 'px');
+        sparkle.style.setProperty('--ty', rand(-30, 30) + 'px');
+        
+        stage.appendChild(sparkle);
+        
+        sparkle.style.animation = `sparkle ${rand(400, 800)}ms ease-out forwards`;
+        setTimeout(() => sparkle.remove(), 1000);
+      }
+    }
+    
+    function createRipple() {
+      const ripple = document.createElement('div');
+      ripple.className = 'ripple';
+      
+      const stageRect = stage.getBoundingClientRect();
+      const x = stageRect.width * 0.62 + rand(-20, 20);
+      const y = stageRect.height * 0.60 + rand(-20, 20);
+      
+      ripple.style.left = x + 'px';
+      ripple.style.top = y + 'px';
+      
+      stage.appendChild(ripple);
+      
+      ripple.style.animation = `ripple 600ms ease-out forwards`;
+      setTimeout(() => ripple.remove(), 600);
+    }
+
+    function tap() {
+      // 重置动画
+      arm.classList.remove('hit'); 
+      jelly.classList.remove('hit');
+      
+      // 强制重排以重置动画
+      void arm.offsetWidth; 
+      void jelly.offsetWidth;
+      
+      // 应用动画
+      arm.classList.add('hit'); 
+      jelly.classList.add('hit');
+      
+      // 播放音效
+      playWoodenFishSound();
+      
+      // 生成文字、光点和波纹
+      spawnPhrase();
+      createSparkles();
+      createRipple();
+      
+      // 触觉反馈（如果设备支持）
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+
+    tapBtn.addEventListener('click', tap);
+    stage.addEventListener('click', (e) => {
+      const rect = stage.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (x > rect.width*0.5 && y > rect.height*0.35) tap();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        tap();
+      }
+    });
+
+    // 初始化音频上下文（需要用户交互）
+    tapBtn.addEventListener('click', function() {
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+    }, { once: true });
+  </script>
+</body>
+</html>
